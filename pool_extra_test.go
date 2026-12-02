@@ -68,6 +68,29 @@ func TestPenalizePersistsAndClearsCooldown(t *testing.T) {
 	}
 }
 
+func TestClearCooldownsRedialsSkippedRelays(t *testing.T) {
+	cooldowns := &fakeCooldowns{}
+	p := NewPool(PoolOptions{Context: context.Background(), Cooldowns: cooldowns, CooldownTTL: time.Minute})
+	defer p.Close("test closed")
+
+	p.penalize("wss://dead.example")
+	urls := []string{"wss://dead.example", "wss://alive.example"}
+	if got := p.usableRelays(urls); len(got) != 1 {
+		t.Fatalf("usableRelays = %v, want only the relay not cooling down", got)
+	}
+	if len(cooldowns.m) == 0 {
+		t.Fatalf("penalize did not persist a cooldown")
+	}
+
+	p.ClearCooldowns()
+	if got := p.usableRelays(urls); len(got) != 2 {
+		t.Fatalf("usableRelays after ClearCooldowns = %v, want both", got)
+	}
+	if len(cooldowns.m) != 0 {
+		t.Fatalf("ClearCooldowns left persisted cooldowns: %v", cooldowns.m)
+	}
+}
+
 func TestMergeFiltersCoalescesCompatibleAuthors(t *testing.T) {
 	a := SecretKey{1}.Public()
 	b := SecretKey{2}.Public()

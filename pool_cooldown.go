@@ -92,6 +92,21 @@ func (pool *Pool) saveCooldownsLocked() {
 	pool.cooldowns.SaveCooldowns(out)
 }
 
+// ClearCooldowns forgets every connect-failure cooldown, including the ones
+// persisted through a CooldownStore. A manual reconnect uses it to redial
+// relays the pool would otherwise skip until their cooldown ends.
+func (pool *Pool) ClearCooldowns() {
+	pool.penMu.Lock()
+	defer pool.penMu.Unlock()
+	if len(pool.pen) == 0 {
+		return
+	}
+	for url := range pool.pen {
+		delete(pool.pen, url)
+	}
+	pool.saveCooldownsLocked()
+}
+
 // settle updates the cooldown after a one-shot fetch: a relay that is not
 // connected once the fetch ended failed to be reached; a connected one is
 // cleared.
