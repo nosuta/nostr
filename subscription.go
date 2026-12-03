@@ -84,6 +84,13 @@ type SubscriptionOptions struct {
 // GetID returns the subscription ID.
 func (sub *Subscription) GetID() string { return sub.id }
 
+// maxPendingDispatches bounds the event-delivery goroutines across every
+// subscription. A slow consumer must apply backpressure to the relay read loop
+// instead of letting thousands of event-holding goroutines grow the wasm heap.
+const maxPendingDispatches = 512
+
+var dispatchSlots = make(chan struct{}, maxPendingDispatches)
+
 func (sub *Subscription) dispatchEvent(evt Event) {
 	isStored := false
 	if !sub.eosed.Load() {
@@ -91,7 +98,17 @@ func (sub *Subscription) dispatchEvent(evt Event) {
 		isStored = true
 	}
 
+	select {
+	case dispatchSlots <- struct{}{}:
+	case <-sub.Context.Done():
+		if isStored {
+			sub.storedwg.Done()
+		}
+		return
+	}
+
 	go func() {
+		defer func() { <-dispatchSlots }()
 		if isStored {
 			if sub.live.Load() {
 				select {
