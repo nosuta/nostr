@@ -2,7 +2,7 @@
 
 A Go **client** library for the Nostr protocol.
 
-This is a fork of [go-nostr](https://github.com/nbd-wtf/go-nostr) trimmed to the
+This is a Wasm-compatible fork of [nostrlib](https://36j5hgdu9ox7cjssae4rk1mc9fqb1ibd6ibbmi9h1fzzr095skgitano.nsite.lol/nprofile1qy28wumn8ghj7cnpwdehq6tnw3hkctn0wfnszxthwden5te0wpuhyctdd9jzuenfv96x5ctx9e3k7mgpz3mhxue69uhhyetvv9ujumn8d96zuer9wcqzqwlsccluhy6xxsr6l9a9uhhxf75g85g8a709tprjcn4e42h053va5xxt78/nostrlib) trimmed to the
 client side: relay/server components (the Khatru relay framework, eventstore
 backends, relay schema and management APIs) have been removed. The module path
 is `github.com/nosuta/nostr`.
