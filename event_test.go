@@ -34,6 +34,29 @@ func TestEventParsingAndVerifying(t *testing.T) {
 	}
 }
 
+func TestVerifyIDAndSignature(t *testing.T) {
+	const raw = `{"kind":1,"id":"dc90c95f09947507c1044e8f48bcf6350aa6bff1507dd4acfc755b9239b5c962","pubkey":"3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d","created_at":1644271588,"tags":[],"content":"now that https://blueskyweb.org/blog/2-7-2022-overview was announced we can stop working on nostr?","sig":"230e9d8f0ddaf7eb70b5f7741ccfa37e87a455c9a469282e3464e2052d3192cd63a167e196e381ef9d7e69e9ea43af2443b839974dc85d8aaab9efe1d9296524"}`
+	var ev Event
+	require.NoError(t, json.Unmarshal([]byte(raw), &ev))
+	require.True(t, ev.VerifyIDAndSignature())
+	require.True(t, ev.CheckID())
+	require.True(t, ev.VerifySignature())
+
+	// A body that no longer hashes to the ID fails even though the signature is
+	// over the (new) body hash.
+	tampered := ev
+	tampered.Content += "!"
+	require.False(t, tampered.VerifyIDAndSignature())
+	require.False(t, tampered.CheckID())
+	require.False(t, tampered.VerifySignature())
+
+	// A mismatched ID is rejected by the combined check.
+	wrongID := ev
+	wrongID.ID[0] ^= 0xff
+	require.False(t, wrongID.VerifyIDAndSignature())
+	require.False(t, wrongID.CheckID())
+}
+
 func TestEventSerialization(t *testing.T) {
 	sig := [64]byte{}
 	xhex.Decode(sig[:], []byte("ed08d2dd5b0f7b6a3cdc74643d4adee3158ddede9cc848e8cd97630c097001acc2d052d2d3ec2b7ac4708b2314b797106d1b3c107322e61b5e5cc2116e099b79"))

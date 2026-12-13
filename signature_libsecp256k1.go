@@ -32,15 +32,33 @@ import (
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
 )
 
+// VerifySignature checks that the signature is valid for the event body.
+//
+// It ignores evt.ID and recomputes the body hash, so a caller that also wants
+// to validate the ID should use VerifyIDAndSignature: that serializes the event
+// once instead of twice.
 func (evt Event) VerifySignature() bool {
 	msg := sha256.Sum256(evt.Serialize())
+	return verifySchnorr(msg, evt.Sig, evt.PubKey)
+}
 
+// VerifyIDAndSignature checks that the event body hashes to evt.ID and that the
+// signature is valid, serializing the event exactly once.
+func (evt Event) VerifyIDAndSignature() bool {
+	msg := sha256.Sum256(evt.Serialize())
+	if ID(msg) != evt.ID {
+		return false
+	}
+	return verifySchnorr(msg, evt.Sig, evt.PubKey)
+}
+
+func verifySchnorr(msg [32]byte, sig [64]byte, pubKey PubKey) bool {
 	var xonly C.secp256k1_xonly_pubkey
-	if C.secp256k1_xonly_pubkey_parse(globalSecp256k1Context, &xonly, (*C.uchar)(unsafe.Pointer(&evt.PubKey[0]))) != 1 {
+	if C.secp256k1_xonly_pubkey_parse(globalSecp256k1Context, &xonly, (*C.uchar)(unsafe.Pointer(&pubKey[0]))) != 1 {
 		return false
 	}
 
-	res := C.secp256k1_schnorrsig_verify(globalSecp256k1Context, (*C.uchar)(unsafe.Pointer(&evt.Sig[0])), (*C.uchar)(unsafe.Pointer(&msg[0])), 32, &xonly)
+	res := C.secp256k1_schnorrsig_verify(globalSecp256k1Context, (*C.uchar)(unsafe.Pointer(&sig[0])), (*C.uchar)(unsafe.Pointer(&msg[0])), 32, &xonly)
 	return res == 1
 }
 
