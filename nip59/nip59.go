@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math/rand"
 
+	"github.com/mailru/easyjson"
 	"github.com/nosuta/nostr"
 	"github.com/nosuta/nostr/nip44"
 )
@@ -96,4 +97,8 @@ func GiftUnwrap(
 	rumor.ID = rumor.GetID()
 
 	return rumor, nil
+}
+
+func unmarshalEvent(data []byte, evt *nostr.Event) error {
+	return easyjson.Unmarshal(data, evt)
 }

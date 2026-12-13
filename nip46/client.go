@@ -7,9 +7,12 @@ import (
 	"net/url"
 	"strconv"
 	"sync/atomic"
+	"unsafe"
 
+	"github.com/mailru/easyjson"
 	"github.com/nosuta/nostr"
 	"github.com/nosuta/nostr/nip44"
+	"github.com/puzpuzpuz/xsync/v3"
 )
 
 type BunkerClient struct {
@@ -341,4 +344,18 @@ func (bunker *BunkerClient) RPC(ctx context.Context, method string, params []str
 		}
 		return resp.Result, nil
 	}
+}
+
+type listenersMap = xsync.MapOf[string, chan Response]
+
+func newListenersMap() *listenersMap {
+	return xsync.NewMapOf[string, chan Response]()
+}
+
+func unmarshalEvent(data string, evt *nostr.Event) error {
+	return easyjson.Unmarshal(unsafe.Slice(unsafe.StringData(data), len(data)), evt)
+}
+
+func marshalEvent(evt *nostr.Event) ([]byte, error) {
+	return easyjson.Marshal(evt)
 }

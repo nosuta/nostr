@@ -1,5 +1,3 @@
-//go:build !tinygo
-
 package nostr
 
 import "github.com/mailru/easyjson"

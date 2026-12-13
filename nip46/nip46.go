@@ -5,8 +5,11 @@ import (
 	"net/url"
 	"strings"
 
+	jsoniter "github.com/json-iterator/go"
 	"github.com/nosuta/nostr"
 )
+
+var json = jsoniter.ConfigFastest
 
 type Request struct {
 	ID     string   `json:"id"`

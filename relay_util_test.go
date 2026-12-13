@@ -59,3 +59,15 @@ func parseSubscriptionMessage(t *testing.T, raw []stdjson.RawMessage) (subid str
 	}
 	return id, ff
 }
+
+func mustRelayConnect(t *testing.T, url string) *Relay {
+	t.Helper()
+	rl, err := RelayConnect(t.Context(), url, RelayOptions{})
+	if err != nil {
+		// these tests target public relays; skip instead of failing when one
+		// is unreachable or the network is unavailable.
+		t.Skipf("relay %s unavailable: %v", url, err)
+	}
+
+	return rl
+}

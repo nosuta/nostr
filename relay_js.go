@@ -49,8 +49,8 @@ func (c closeCause) Error() string {
 
 // browserCloseCode maps a close code to one WebSocket.close() accepts in a
 // browser: 1000 or 3000-4999. Browsers reject reserved codes such as 1006 or
-// 1011 with InvalidAccessError; on TinyGo/wasm that exception cannot be
-// recovered and traps the whole worker instead of just failing this relay.
+// 1011 with InvalidAccessError; a syscall/js call that throws panics the Go
+// program, so close() must never be given a reserved code.
 func browserCloseCode(code ws.StatusCode) ws.StatusCode {
 	if code == ws.StatusNormalClosure || (code >= 3000 && code <= 4999) {
 		return code
@@ -59,8 +59,8 @@ func browserCloseCode(code ws.StatusCode) ws.StatusCode {
 }
 
 // browserCloseReason enforces the 123-byte reason limit of WebSocket.close().
-// A longer reason throws InvalidAccessError in browsers, which traps a TinyGo
-// wasm worker for the same reason as an invalid close code.
+// A longer reason throws InvalidAccessError in browsers, which panics the Go
+// program for the same reason as an invalid close code.
 func browserCloseReason(reason string) string {
 	if len(reason) <= 123 {
 		return reason

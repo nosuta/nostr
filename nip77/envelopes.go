@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unsafe"
 
+	"github.com/mailru/easyjson"
+	jwriter "github.com/mailru/easyjson/jwriter"
 	"github.com/nosuta/nostr"
 	"github.com/tidwall/gjson"
 )
@@ -171,8 +173,6 @@ func (v *ErrorEnvelope) FromJSON(data string) error {
 }
 
 func (v ErrorEnvelope) MarshalJSON() ([]byte, error) {
-	// Keep the fork's bytes.Buffer encoder: easyjson's jwriter is confined to
-	// the build-tagged json files so TinyGo can compile this package.
 	res := bytes.NewBuffer(make([]byte, 0, 17+len(v.SubscriptionID)+len(v.Reason)))
 	res.WriteString(`["NEG-ERR","`)
 	res.WriteString(v.SubscriptionID)
@@ -180,4 +180,18 @@ func (v ErrorEnvelope) MarshalJSON() ([]byte, error) {
 	res.WriteString(v.Reason)
 	res.WriteString(`"]`)
 	return res.Bytes(), nil
+}
+
+func unmarshalFilter(data []byte, v *nostr.Filter) error {
+	return easyjson.Unmarshal(data, v)
+}
+
+func writeFilterToBuffer(buf *bytes.Buffer, f nostr.Filter) error {
+	w := jwriter.Writer{NoEscapeHTML: true}
+	f.MarshalEasyJSON(&w)
+	if w.Error != nil {
+		return w.Error
+	}
+	w.Buffer.DumpTo(buf)
+	return nil
 }

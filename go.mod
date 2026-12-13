@@ -31,7 +31,6 @@ require (
 	github.com/sivukhin/godjot v1.0.6
 	github.com/templexxx/cpu v0.0.1
 	github.com/templexxx/xhex v0.0.0-20200614015412-aed53437177b
-	marwan.io/wasm-fetch v0.1.0
 )
 
 require (
