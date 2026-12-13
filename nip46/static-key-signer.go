@@ -164,7 +164,7 @@ func (p *StaticKeySigner) HandleRequest(_ context.Context, event nostr.Event) (
 		}
 		thirdPartyPubkey, err := nostr.PubKeyFromHex(req.Params[0])
 		if err != nil {
-			resultErr = fmt.Errorf("first argument to 'nip04_encrypt' is not a valid pubkey hex")
+			resultErr = fmt.Errorf("first argument to 'nip44_encrypt' is not a valid pubkey hex")
 			break
 		}
 		plaintext := req.Params[1]
@@ -182,12 +182,12 @@ func (p *StaticKeySigner) HandleRequest(_ context.Context, event nostr.Event) (
 		result = ciphertext
 	case "nip44_decrypt":
 		if len(req.Params) != 2 {
-			resultErr = fmt.Errorf("wrong number of arguments to 'nip04_decrypt'")
+			resultErr = fmt.Errorf("wrong number of arguments to 'nip44_decrypt'")
 			break
 		}
 		thirdPartyPubkey, err := nostr.PubKeyFromHex(req.Params[0])
 		if err != nil {
-			resultErr = fmt.Errorf("first argument to 'nip04_decrypt' is not a valid pubkey hex")
+			resultErr = fmt.Errorf("first argument to 'nip44_decrypt' is not a valid pubkey hex")
 			break
 		}
 		ciphertext := req.Params[1]

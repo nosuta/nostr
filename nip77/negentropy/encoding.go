@@ -2,7 +2,10 @@ package negentropy
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
+	"math"
 
 	"github.com/nosuta/nostr"
 )
@@ -42,9 +45,12 @@ func (br *BoundReader) ReadBound(reader *bytes.Reader) (Bound, error) {
 	if err != nil {
 		return Bound{}, fmt.Errorf("failed to decode bound length: %w", err)
 	}
+	if length > 32 {
+		return Bound{}, fmt.Errorf("bound id prefix too long: %d", length)
+	}
 
 	pfb := make([]byte, length)
-	if _, err := reader.Read(pfb); err != nil {
+	if _, err := io.ReadFull(reader, pfb); err != nil {
 		return Bound{}, fmt.Errorf("failed to read bound id: %w", err)
 	}
 
@@ -66,13 +72,13 @@ func (bw *BoundWriter) WriteTimestamp(w *bytes.Buffer, timestamp nostr.Timestamp
 	bw.lastTimestampOut = timestamp
 
 	// add 1 to prevent zeroes from being read as infinites
-	WriteVarInt(w, int(delta+1))
+	WriteVarInt(w, uint64(delta)+1)
 	return
 }
 
 func (bw *BoundWriter) WriteBound(w *bytes.Buffer, bound Bound) {
 	bw.WriteTimestamp(w, bound.Timestamp)
-	WriteVarInt(w, len(bound.IDPrefix))
+	WriteVarInt(w, uint64(len(bound.IDPrefix)))
 	w.Write(bound.IDPrefix)
 }
 
@@ -93,6 +99,8 @@ func getMinimalBound(prev, curr Item) Bound {
 	return Bound{curr.Timestamp, curr.ID[:(sharedPrefixBytes + 1)]}
 }
 
+var errVarIntOverflow = errors.New("varint overflow")
+
 func ReadVarInt(reader *bytes.Reader) (int, error) {
 	var res int = 0
 
@@ -100,6 +108,11 @@ func ReadVarInt(reader *bytes.Reader) (int, error) {
 		b, err := reader.ReadByte()
 		if err != nil {
 			return 0, err
+		}
+
+		// 63 bits max, so the result can never become negative
+		if res > (math.MaxInt >> 7) {
+			return 0, errVarIntOverflow
 		}
 
 		res = (res << 7) | (int(b) & 127)
@@ -111,33 +124,25 @@ func ReadVarInt(reader *bytes.Reader) (int, error) {
 	return res, nil
 }
 
-func WriteVarInt(w *bytes.Buffer, n int) {
+func WriteVarInt(w *bytes.Buffer, n uint64) {
 	if n == 0 {
 		w.WriteByte(0)
 		return
 	}
 
-	w.Write(EncodeVarInt(n))
-}
-
-func EncodeVarInt(n int) []byte {
-	if n == 0 {
-		return []byte{0}
-	}
-
-	result := make([]byte, 8)
-	idx := 7
+	var buf [10]byte
+	idx := 9
 
 	for n != 0 {
-		result[idx] = byte(n & 0x7F)
+		buf[idx] = byte(n & 0x7F)
 		n >>= 7
 		idx--
 	}
 
-	result = result[idx+1:]
+	result := buf[idx+1:]
 	for i := 0; i < len(result)-1; i++ {
 		result[i] |= 0x80
 	}
 
-	return result
+	w.Write(result)
 }

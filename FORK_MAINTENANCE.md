@@ -102,12 +102,21 @@ The struct form lives in `envelopes.go` and the hint parsing in `relay_js.go`,
 so native and Go wasm encode the same wire format. The follow-up commit adapts
 the fork's test to `EndOfStoredEvent`.
 
-`UPSTREAM_BASE` is now `26892fc`. The remaining upstream commits touching
-client paths were reviewed at title level and intentionally not applied:
-blossom/fasthttp client code, `sdk`/`nip86`/`khatru` (removed packages), pool
-and penalty-box rework (replaced by the folded pool), and NIPs Concord does
-not use. Taking them would fight the intentional divergences rather than
-improve concord-go.
+`UPSTREAM_BASE` is now `26892fc`. Most of the remaining upstream commits
+touching client paths were reviewed at title level and intentionally not
+applied: blossom/fasthttp client code, `sdk`/`nip86`/`khatru` (removed
+packages), pool and penalty-box rework (replaced by the folded pool), and NIPs
+Concord does not use. Taking them would fight the intentional divergences
+rather than improve concord-go.
+
+After TinyGo removal, the client-side backlog was reviewed again and the safe,
+Web-compatible fixes were taken: negentropy varint encoding plus decode guards
+and `Abort()`, NIP-77 filter enforcement and context cancellation, the NIP-61
+nil DLEQ guard, NIP-27 trailing-slash URL parsing, NIP-54 identifier
+normalization, unknown-field tolerance when decoding events, the NIP-46 handler
+tag length guard, and the NIP-46 RPC liveness channels. The NIP-46
+`nip04_*` -> `nip44_*` error-label fix comes from the canonical GitHub branch
+(`57683d4`), which is not part of the gitnostr history.
 
 ## Web/wasm runtime constraints
 
